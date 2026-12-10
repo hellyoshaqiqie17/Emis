@@ -1,0 +1,68 @@
+name: Smart Cendekia CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  quality-and-tests:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: eduroom
+          POSTGRES_PASSWORD: eduroom_ci_password
+          POSTGRES_DB: eduroom_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DATABASE_URL: postgres://eduroom:eduroom_ci_password@localhost:5432/eduroom_ci
+      AUTH_SECRET: ci-only-ephemeral-secret-key-minimum-32-characters-long-123456
+      NODE_ENV: test
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: TypeScript typecheck
+        run: npm run typecheck
+
+      - name: ESLint
+        run: npm run lint
+
+      - name: Unit & domain logic tests
+        run: npm run test:unit
+
+      - name: Apply Drizzle schema to PostgreSQL 16
+        run: npx drizzle-kit push --force
+
+      - name: Seed database (twice to verify idempotency)
+        run: |
+          npm run db:seed
+          npm run db:seed
+
+      - name: Concurrency & DB constraint tests
+        run: npm run test:concurrency
+
+      - name: Production build check
+        env:
+          NODE_ENV: production
+        run: npm run build
