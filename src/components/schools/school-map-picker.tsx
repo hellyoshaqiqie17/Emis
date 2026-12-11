@@ -128,6 +128,7 @@ export function SchoolMapPicker({
   // Initialize Leaflet map client-side only
   React.useEffect(() => {
     let mounted = true;
+    let resizeTimer: number | null = null;
     const el = containerRef.current;
     if (!el) return;
 
@@ -162,17 +163,32 @@ export function SchoolMapPicker({
       setReady(true);
 
       // Recompute tile viewport after Dialog animation settles
-      window.setTimeout(() => {
-        map.invalidateSize();
+      resizeTimer = window.setTimeout(() => {
+        if (mounted && mapRef.current && mapRef.current.getContainer()) {
+          try {
+            mapRef.current.invalidateSize();
+          } catch {
+            // Ignore if dialog closed mid-transition
+          }
+        }
       }, 220);
     });
 
     return () => {
       mounted = false;
+      if (resizeTimer !== null) {
+        window.clearTimeout(resizeTimer);
+        resizeTimer = null;
+      }
       markerRef.current = null;
       circleRef.current = null;
       if (mapRef.current) {
-        mapRef.current.remove();
+        try {
+          mapRef.current.stop();
+          mapRef.current.remove();
+        } catch {
+          // Ignore teardown race during dialog close
+        }
         mapRef.current = null;
       }
       setReady(false);

@@ -195,6 +195,15 @@ const BUILTIN_LABELS: readonly BuiltinTuple[] = [
   ["Terkumpul", "Collected", "Arrecadado", "Kobra ona"],
   ["Tunggakan", "Arrears", "Em aberto", "Seidauk selu"],
   ["Total tagihan:", "Total billed:", "Total faturado:", "Totál konta:"],
+  ["Koleksi SPP:", "Tuition Collection:", "Cobrança de Mensalidades:", "Kolesaun SPP:"],
+  ["Rata-rata", "Average", "Média", "Média"],
+  ["Yayasan (Semua Unit)", "Foundation (All Units)", "Fundação (Todas as Unidades)", "Fundasaun (Unidade Hotu)"],
+  ["Dashboard Eksekutif Yayasan ·", "Foundation Executive Dashboard ·", "Painel Executivo da Fundação ·", "Painel Ezekutivu Fundasaun ·"],
+  ["Live KBM", "Live Classes", "Aulas ao Vivo", "Aula Agora"],
+  ["Lembaga", "Schools", "Unidades", "Unidade"],
+  ["Rombel", "Classes", "Turmas", "Klase"],
+  ["Belum ada rombel kelas.", "No classrooms yet.", "Nenhuma turma cadastrada.", "Seidauk iha klase."],
+  ["Kelola lembaga", "Manage schools", "Gerenciar unidades", "Jere unidade"],
   ["lunas", "paid", "pago", "selu ona"],
   ["Aktivitas Terbaru", "Recent Activity", "Atividades Recentes", "Atividade Foun"],
   ["Riwayat presensi, pembayaran, dan aktivitas akun terbaru", "Latest attendance, payment, and account activity logs", "Histórico recente de presença, pagamentos e conta", "Istória prezensa, pagamentu, no atividade foun"],
@@ -493,6 +502,14 @@ export function translateDynamicPhrase(
   if (avgMatch) {
     if (locale === "en") return `Average ${avgMatch[1]}`;
     return `Média ${avgMatch[1]}`;
+  }
+
+  // 11b. "0 Rombel"
+  const rombelCountMatch = trimmed.match(/^(\d+)\s+Rombel$/i);
+  if (rombelCountMatch) {
+    if (locale === "en") return `${rombelCountMatch[1]} Classes`;
+    if (locale === "pt") return `${rombelCountMatch[1]} Turmas`;
+    return `${rombelCountMatch[1]} Klase`;
   }
 
   // 12. "Rombel unit, demografi, dan status modul (F0, ...)"
