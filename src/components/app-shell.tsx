@@ -18,6 +18,7 @@ import { isGlobalRole, type Role } from "@/lib/roles";
 import type { CurrentUser } from "@/lib/session";
 import { AppSidebar } from "@/components/app-sidebar";
 import { CommandSearch } from "@/components/command-search";
+import { GlobalTranslationObserver } from "@/components/global-translation-observer";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { SchoolSwitcher } from "@/components/school-switcher";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -150,7 +151,11 @@ export function AppShell({
           onOpenChange={setCmdOpen}
         />
 
-        <AppSidebar
+        <GlobalTranslationObserver
+        translations={translations}
+        activeLocale={activeLocale}
+      />
+      <AppSidebar
           sections={sections}
           userName={user.name}
           userRole={user.role}

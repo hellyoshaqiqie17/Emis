@@ -170,7 +170,10 @@ export function TranslationsClient({
             </Select>
           </div>
 
-          <div className="overflow-x-auto rounded-lg border border-border">
+          <div
+            data-no-translate="true"
+            className="overflow-x-auto rounded-lg border border-border"
+          >
             <Table>
               <TableHeader>
                 <TableRow>
