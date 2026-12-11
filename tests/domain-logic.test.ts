@@ -10,6 +10,10 @@ import {
 } from "../src/lib/accounting-math";
 import { sanitizeCsvCell, serializeCsv } from "../src/lib/csv";
 import {
+  resolveGlobalLabelTranslation,
+  translateDynamicPhrase,
+} from "../src/lib/i18n-dictionary";
+import {
   ALL_ASSIGNABLE_PATHS,
   canAccess,
   canPerform,
@@ -740,5 +744,39 @@ describe("Student Portal NIS+Wali Auth, CBT Grading & Score Visibility", () => {
 
     // Denied on unassigned module
     assert.equal(canPerform(granularActor, "/keuangan/dashboard", "VIEW"), false);
+  });
+
+  it("translates built-in UI labels, dynamic phrases, and respects DB custom overrides across EN/PT/TET", () => {
+    const emptyDb = new Map<string, string>();
+
+    // Built-in labels
+    assert.equal(resolveGlobalLabelTranslation("Kehadiran per Rombel", "pt", emptyDb), "Presença por Turma");
+    assert.equal(resolveGlobalLabelTranslation("Guru & PTK Aktif", "en", emptyDb), "Active Teachers & Staff");
+    assert.equal(resolveGlobalLabelTranslation("Semua Lembaga", "tet", emptyDb), "Unidade Hotu");
+    assert.equal(resolveGlobalLabelTranslation("Kehadiran per Rombel", "id", emptyDb), null);
+
+    // Dynamic phrases (greetings, dates, counters)
+    assert.equal(
+      translateDynamicPhrase("Selamat malam, Super Administrator", "pt"),
+      "Boa noite, Super Administrator",
+    );
+    assert.equal(
+      translateDynamicPhrase("Jumat, 11 Desember 2026", "pt"),
+      "Sexta-feira, 11 de Dezembro de 2026",
+    );
+    assert.equal(
+      translateDynamicPhrase("Jumat, 11 Desember 2026", "en"),
+      "Friday, 11 December 2026",
+    );
+    assert.equal(translateDynamicPhrase("Di 5 unit aktif", "pt"), "Em 5 unidades ativas");
+    assert.equal(translateDynamicPhrase("2 siswa belum lunas", "pt"), "2 alunos em aberto");
+    assert.equal(
+      translateDynamicPhrase("Koleksi SPP: Desember 2026", "en"),
+      "Tuition Collection: December 2026",
+    );
+
+    // Custom DB entry overrides built-in default
+    const customDb = new Map<string, string>([["rombel / kelas", "Clase Khusus"]]);
+    assert.equal(resolveGlobalLabelTranslation("Rombel / Kelas", "pt", customDb), "Clase Khusus");
   });
 });

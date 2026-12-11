@@ -3,6 +3,7 @@ import path from "path";
 import { asc, count, desc, eq, sql } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { db, schema } from "@/db";
+import { BUILTIN_TRANSLATION_DICT } from "./i18n-dictionary";
 import {
   isValidLocale,
   LOCALE_COOKIE_NAME,
@@ -47,13 +48,13 @@ export async function getTranslationDictionary(): Promise<{
   rows: (typeof schema.customTranslations.$inferSelect)[];
   dict: TranslationDict;
 }> {
-  if (isBuildPhase()) return { rows: [], dict: {} };
+  if (isBuildPhase()) return { rows: [], dict: { ...BUILTIN_TRANSLATION_DICT } };
   try {
     const rows = await db
       .select()
       .from(schema.customTranslations)
       .orderBy(asc(schema.customTranslations.groupName), asc(schema.customTranslations.keyCode));
-    const dict: TranslationDict = {};
+    const dict: TranslationDict = { ...BUILTIN_TRANSLATION_DICT };
     for (const r of rows) {
       dict[r.keyCode] = {
         id: r.valueId,
@@ -64,7 +65,7 @@ export async function getTranslationDictionary(): Promise<{
     }
     return { rows, dict };
   } catch {
-    return { rows: [], dict: {} };
+    return { rows: [], dict: { ...BUILTIN_TRANSLATION_DICT } };
   }
 }
 

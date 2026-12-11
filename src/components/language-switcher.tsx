@@ -22,14 +22,22 @@ export function LanguageSwitcher({
 }) {
   const router = useRouter();
   const [isPending, startTransition] = React.useTransition();
+  const [displayLocale, setDisplayLocale] = React.useState<LocaleCode>(activeLocale);
+
+  React.useEffect(() => {
+    setDisplayLocale(activeLocale);
+  }, [activeLocale]);
+
   const current =
-    SUPPORTED_LOCALES.find((l) => l.code === activeLocale) ?? SUPPORTED_LOCALES[0];
+    SUPPORTED_LOCALES.find((l) => l.code === displayLocale) ?? SUPPORTED_LOCALES[0];
 
   const onSelectLocale = (code: LocaleCode) => {
-    if (code === activeLocale) return;
+    if (code === displayLocale) return;
+    setDisplayLocale(code);
     startTransition(async () => {
       const res = await setUserLocaleAction(code);
       if (!res.ok) {
+        setDisplayLocale(activeLocale);
         toast.error(res.message);
         return;
       }
@@ -48,7 +56,12 @@ export function LanguageSwitcher({
           className="inline-flex h-9 max-md:h-11 shrink-0 items-center gap-1 rounded-xl border border-border/80 bg-card px-2 text-xs font-medium text-foreground transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
           <Globe className="size-3.5 text-muted-foreground" aria-hidden="true" />
-          <span className="font-mono text-[11px]">{current.short}</span>
+          <span
+            data-no-translate="true"
+            className="font-mono text-[11px]"
+          >
+            {current.short}
+          </span>
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-48 rounded-xl">
@@ -60,13 +73,13 @@ export function LanguageSwitcher({
             onSelect={() => onSelectLocale(loc.code)}
             className="flex items-center justify-between text-xs"
           >
-            <span>
+            <span data-no-translate="true">
               <span className="mr-1.5 font-mono text-[10px] text-muted-foreground">
                 {loc.short}
               </span>
               {loc.label}
             </span>
-            {loc.code === activeLocale && (
+            {loc.code === displayLocale && (
               <Check className="size-3.5 text-primary" aria-hidden="true" />
             )}
           </DropdownMenuItem>

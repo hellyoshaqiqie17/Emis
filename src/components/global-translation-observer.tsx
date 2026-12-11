@@ -1,6 +1,8 @@
 "use client";
 
 import * as React from "react";
+import { usePathname } from "next/navigation";
+import { resolveGlobalLabelTranslation } from "@/lib/i18n-dictionary";
 import type { LocaleCode, TranslationDict } from "@/lib/phase7-helpers";
 
 const SKIP_TAGS = new Set([
@@ -12,6 +14,11 @@ const SKIP_TAGS = new Set([
   "TEXTAREA",
   "SVG",
 ]);
+
+type TrackedRecord = {
+  orig: string;
+  applied: string;
+};
 
 function shouldSkipElement(el: Element | null): boolean {
   let cur: Element | null = el;
@@ -26,8 +33,11 @@ function shouldSkipElement(el: Element | null): boolean {
 
 /**
  * Automatically translates matching UI labels, Dashboard cards, headings,
- * buttons, table headers, and form labels/placeholders across the entire app
- * whenever the user switches language via the topbar locale switcher.
+ * buttons, table headers, dynamic greetings/dates/counters, and form labels/placeholders
+ * across the entire app whenever the user switches language via the topbar switcher.
+ *
+ * Tracks `{ orig, applied }` per Text node so React in-place text updates
+ * (e.g. counters or language badges) are NEVER clobbered back to stale cached strings.
  */
 export function GlobalTranslationObserver({
   translations,
@@ -36,18 +46,23 @@ export function GlobalTranslationObserver({
   translations: TranslationDict;
   activeLocale: LocaleCode;
 }) {
-  const originalTextMapRef = React.useRef(new WeakMap<Text, string>());
-  const originalPlaceholderMapRef = React.useRef(
-    new WeakMap<HTMLElement, string>(),
+  const pathname = usePathname();
+  const trackedTextRef = React.useRef(new WeakMap<Text, TrackedRecord>());
+  const trackedPlaceholderRef = React.useRef(
+    new WeakMap<HTMLElement, TrackedRecord>(),
   );
 
-  const labelLookup = React.useMemo(() => {
+  // Build custom DB override lookup map (skip builtin.* keys here because
+  // resolveGlobalLabelTranslation checks DB overrides first, then built-in dictionary)
+  const dbLabelLookup = React.useMemo(() => {
     const map = new Map<string, string>();
-    for (const entry of Object.values(translations)) {
+    if (activeLocale === "id") return map;
+    for (const [key, entry] of Object.entries(translations)) {
+      if (key.startsWith("builtin.")) continue;
       const src = entry.id.trim().toLowerCase();
       if (!src) continue;
-      const target = entry[activeLocale] || entry.id;
-      if (target && target !== entry.id) {
+      const target = entry[activeLocale];
+      if (target && target.trim().length > 0) {
         map.set(src, target);
       }
     }
@@ -57,8 +72,8 @@ export function GlobalTranslationObserver({
   React.useEffect(() => {
     if (typeof document === "undefined") return;
 
-    const origTextMap = originalTextMapRef.current;
-    const origPhMap = originalPlaceholderMapRef.current;
+    const trackedText = trackedTextRef.current;
+    const trackedPh = trackedPlaceholderRef.current;
     let applying = false;
     let rafId: number | null = null;
 
@@ -75,22 +90,38 @@ export function GlobalTranslationObserver({
           const parent = node.parentElement;
           if (parent && !shouldSkipElement(parent)) {
             const currentVal = node.nodeValue ?? "";
-            const trimmed = currentVal.trim();
-            if (trimmed.length > 0 && trimmed.length <= 200) {
-              if (!origTextMap.has(node)) {
-                origTextMap.set(node, currentVal);
+            const prev = trackedText.get(node);
+
+            if (activeLocale === "id") {
+              // Restore only nodes that we previously translated and React hasn't changed
+              if (prev) {
+                if (currentVal === prev.applied) {
+                  node.nodeValue = prev.orig;
+                }
+                trackedText.delete(node);
               }
-              const origVal = origTextMap.get(node) ?? currentVal;
+            } else {
+              // If React mutated this Text node since our last write, treat currentVal as the new source
+              const origVal =
+                prev && currentVal === prev.applied ? prev.orig : currentVal;
               const origTrimmed = origVal.trim();
-              const translated =
-                activeLocale === "id"
-                  ? undefined
-                  : labelLookup.get(origTrimmed.toLowerCase());
-              const nextVal = translated
-                ? origVal.replace(origTrimmed, translated)
-                : origVal;
-              if (currentVal !== nextVal) {
-                node.nodeValue = nextVal;
+
+              if (origTrimmed.length > 0 && origTrimmed.length <= 240) {
+                const translated = resolveGlobalLabelTranslation(
+                  origTrimmed,
+                  activeLocale,
+                  dbLabelLookup,
+                );
+                if (translated && translated !== origTrimmed) {
+                  const nextVal = origVal.replace(origTrimmed, translated);
+                  if (currentVal !== nextVal) {
+                    node.nodeValue = nextVal;
+                  }
+                  trackedText.set(node, { orig: origVal, applied: nextVal });
+                } else if (prev && currentVal === prev.applied) {
+                  node.nodeValue = prev.orig;
+                  trackedText.delete(node);
+                }
               }
             }
           }
@@ -103,18 +134,35 @@ export function GlobalTranslationObserver({
         inputs.forEach((el) => {
           if (shouldSkipElement(el)) return;
           const curPh = el.getAttribute("placeholder") ?? "";
-          if (!curPh.trim()) return;
-          if (!origPhMap.has(el)) {
-            origPhMap.set(el, curPh);
+          const prev = trackedPh.get(el);
+
+          if (activeLocale === "id") {
+            if (prev) {
+              if (curPh === prev.applied) {
+                el.setAttribute("placeholder", prev.orig);
+              }
+              trackedPh.delete(el);
+            }
+            return;
           }
-          const origPh = origPhMap.get(el) ?? curPh;
-          const translated =
-            activeLocale === "id"
-              ? undefined
-              : labelLookup.get(origPh.trim().toLowerCase());
-          const nextPh = translated ?? origPh;
-          if (curPh !== nextPh) {
-            el.setAttribute("placeholder", nextPh);
+
+          const origPh = prev && curPh === prev.applied ? prev.orig : curPh;
+          const origTrimmed = origPh.trim();
+          if (!origTrimmed) return;
+
+          const translated = resolveGlobalLabelTranslation(
+            origTrimmed,
+            activeLocale,
+            dbLabelLookup,
+          );
+          if (translated && translated !== origTrimmed) {
+            if (curPh !== translated) {
+              el.setAttribute("placeholder", translated);
+            }
+            trackedPh.set(el, { orig: origPh, applied: translated });
+          } else if (prev && curPh === prev.applied) {
+            el.setAttribute("placeholder", prev.orig);
+            trackedPh.delete(el);
           }
         });
       } finally {
@@ -141,7 +189,7 @@ export function GlobalTranslationObserver({
       observer.disconnect();
       if (rafId !== null) window.cancelAnimationFrame(rafId);
     };
-  }, [labelLookup, activeLocale]);
+  }, [dbLabelLookup, activeLocale, pathname]);
 
   return null;
 }

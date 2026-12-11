@@ -147,9 +147,19 @@ export function tLookupByLabel(
   sourceLabel: string,
   locale: LocaleCode,
 ): string {
+  if (locale === "id") return sourceLabel;
   const norm = sourceLabel.trim().toLowerCase();
   if (!norm) return sourceLabel;
-  for (const entry of Object.values(dict)) {
+  // Pass 1: Custom DB entries take highest priority over built-in defaults
+  for (const [key, entry] of Object.entries(dict)) {
+    if (key.startsWith("builtin.")) continue;
+    if (entry.id.trim().toLowerCase() === norm) {
+      return entry[locale] || entry.id || sourceLabel;
+    }
+  }
+  // Pass 2: Built-in dictionary fallback
+  for (const [key, entry] of Object.entries(dict)) {
+    if (!key.startsWith("builtin.")) continue;
     if (entry.id.trim().toLowerCase() === norm) {
       return entry[locale] || entry.id || sourceLabel;
     }
