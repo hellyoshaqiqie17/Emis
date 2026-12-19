@@ -49,7 +49,16 @@ export async function setUserLocaleAction(
     sameSite: "lax",
   });
   revalidatePath("/", "layout");
-  return { ok: true, message: `Bahasa tampilan diubah ke ${locale.toUpperCase()}.` };
+  const localizedMsg: Record<string, string> = {
+    id: "Bahasa tampilan diubah ke Bahasa Indonesia (ID).",
+    en: "Interface language switched to English (EN).",
+    pt: "Idioma da interface alterado para Português (PT).",
+    tet: "Lian interfase troka ona ba Tetun (TET).",
+  };
+  return {
+    ok: true,
+    message: localizedMsg[locale] ?? `Bahasa tampilan diubah ke ${locale.toUpperCase()}.`,
+  };
 }
 
 const themeSchema = z.object({

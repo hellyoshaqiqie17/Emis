@@ -501,7 +501,28 @@ const BUILTIN_LABELS: readonly BuiltinTuple[] = [
   ["KOMUNIKASI", "COMMUNICATION", "COMUNICAÇÃO", "KOMUNIKASAUN"],
   ["Data guru terpadu dengan pengiriman pengumuman WhatsApp", "Unified teacher directory integrated with WhatsApp announcements", "Cadastro docente integrado ao envio de comunicados via WhatsApp", "Dadus profesór integradu ho haruka anúnsiu liuhusi WhatsApp"],
   ["Hubungkan data tenaga pendidik dan wali murid untuk mengirim pengingat SPP serta kabar kegiatan sekolah.", "Connect educators and parents to send tuition reminders and school activity updates.", "Conecte docentes e pais para enviar lembretes de mensalidade e novidades da escola.", "Liga dadus profesór no inan-aman hodi haruka avizu SPP no notísia atividade eskola."],
-  ["PROFIL YAYASAN", "FOUNDATION PROFILE", "PERFIL DA FUNDAÇÃO", "PERFIL FUNDASAUN"],
+  ["Data publik", "Public data", "Dados públicos", "Dadus públiku"],
+  ["terbit", "published", "publicadas", "publika ona"],
+  ["jadwal", "events", "eventos", "oráriu"],
+  ["Lembaga Naungan Kami (", "Our Affiliated Schools (", "Nossas Unidades Escolares (", "Ami-nia Unidade Eskola ("],
+  ["Unit)", "Units)", "Unidades)", "Unidade)"],
+  ["Mari Bergabung Bersama", "Join", "Venha Fazer Parte da", "Mai Hamutuk Ho"],
+  ["Penerimaan Peserta Didik Baru ·", "New Student Admissions ·", "Admissão de Novos Alunos ·", "Admisaun Estudante Foun ·"],
+  ["LAYANAN ·", "SERVICE ·", "SERVIÇO ·", "SERVISU ·"],
+  ["YAYASAN ·", "FOUNDATION ·", "FUNDAÇÃO ·", "FUNDASAUN ·"],
+  ["TAMU-QR", "GUEST-QR", "VISITA-QR", "VIZITA-QR"],
+  ["PRIVASI", "PRIVACY", "PRIVACIDADE", "PRIVASIDADE"],
+  ["OPINI", "OPINION", "OPINIÃO", "OPINIAUN"],
+  ["Oleh", "By", "Por", "Husi"],
+  ["Target 5 Juz Lulus", "Target: 5-Level Mastery", "Meta: 5 Níveis Concluídos", "Alvu: Nível 5 Kompletu"],
+  ["Memimpin tata kelola strategis pendidikan lintas jenjang dan pengembangan mutu yayasan.", "Leading strategic cross-level educational governance and foundation quality development.", "Liderando a governança educacional estratégica e o desenvolvimento da qualidade da fundação.", "Lidera governasaun estratéjika edukasaun no dezenvolvimentu kualidade fundasaun."],
+  ["Khusus", "For", "Exclusivo para", "Espesiál ba"],
+  ["Staf, Guru, Pimpinan, PPDB, & Orang Tua", "Staff, Teachers, Leaders, Admissions & Parents", "Equipe, Professores, Diretoria, Admissões e Pais", "Funsionáriu, Profesór, Lideransa, Admisaun no Inan-Aman"],
+  [". Akun siswa silakan masuk lewat tab", ". Students please sign in via the", ". Alunos devem entrar pela aba", ". Estudante sira bele tama liuhusi aba"],
+  [": masuk menggunakan", ": sign in using", ": entre usando", ": tama uza"],
+  ["(atau username siswa) dan", "(or student username) and", "(ou usuário do aluno) e", "(ka uzuáriu estudante) no"],
+  ["Nama Wali / Kata Sandi", "Guardian Name / Password", "Nome do Responsável / Senha", "Naran Inan-Aman / Senha"],
+
   ["Sejarah Singkat Yayasan", "Foundation History", "Breve História da Fundação", "Istória Badak Fundasaun"],
   ["Visi & Misi Lembaga", "Vision & Mission", "Visão e Missão da Instituição", "Vizaun no Misaun Instituisaun"],
   ["Fasilitas Pendidikan", "Educational Facilities", "Infraestrutura Educacional", "Fasilidade Edukasaun"],
@@ -576,7 +597,10 @@ export const BUILTIN_TRANSLATION_DICT: TranslationDict = (() => {
 const BUILTIN_BY_LABEL: Map<string, TranslationEntry> = (() => {
   const map = new Map<string, TranslationEntry>();
   for (const [id, en, pt, tet] of BUILTIN_LABELS) {
-    map.set(id.trim().toLowerCase(), { id, en, pt, tet });
+    const key = id.trim().toLowerCase();
+    if (!map.has(key)) {
+      map.set(key, { id, en, pt, tet });
+    }
   }
   return map;
 })();
@@ -930,6 +954,20 @@ export function translateDynamicPhrase(
       return `Lista de unidades escolares conectadas de forma centralizada no sistema ${lembagaDescMatch[1]}.`;
     }
     return `Lista nível eskola hotu ne'ebé liga hamutuk iha sistema ${lembagaDescMatch[1]}.`;
+  }
+
+  // 24. Academic year tag "TA 2026/2027" & school principal role "Kepala SMA Negeri 1"
+  const taMatch = trimmed.match(/^TA\s+(\d{4}\/\d{4})$/i);
+  if (taMatch) {
+    if (locale === "en") return `AY ${taMatch[1]}`;
+    if (locale === "pt") return `Ano Letivo ${taMatch[1]}`;
+    return `Tinan ${taMatch[1]}`;
+  }
+  const kepalaMatch = trimmed.match(/^Kepala\s+(.+)$/);
+  if (kepalaMatch && kepalaMatch[1].toLowerCase() !== "sekolah") {
+    if (locale === "en") return `Principal of ${kepalaMatch[1]}`;
+    if (locale === "pt") return `Diretor(a) · ${kepalaMatch[1]}`;
+    return `Diretor ${kepalaMatch[1]}`;
   }
 
   return null;
