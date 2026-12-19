@@ -2,10 +2,12 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { asc, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
+import { getLocaleFromCookie } from "@/lib/phase7-queries";
 import { ROLE_LABEL } from "@/lib/roles";
 import { sanitizeRelativeNextPath } from "@/lib/security";
 import { getFoundationInfo } from "@/lib/site-data";
 import { BrandMark } from "@/components/brand-mark";
+import { LanguageSwitcher } from "@/components/language-switcher";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { LoginForm, type DemoAccountOption } from "@/components/auth/login-form";
 
@@ -30,9 +32,10 @@ export default async function LoginPage({
   const showDemoAccounts =
     process.env.ENABLE_DEMO_LOGIN === "true" && process.env.NODE_ENV !== "production";
 
-  const [{ next }, foundation] = await Promise.all([
+  const [{ next }, foundation, activeLocale] = await Promise.all([
     searchParams,
     getFoundationInfo(),
+    getLocaleFromCookie(),
   ]);
 
   let demoAccounts: DemoAccountOption[] = [];
@@ -78,7 +81,10 @@ export default async function LoginPage({
           <ArrowLeft className="size-3.5" aria-hidden="true" />
           Kembali ke Beranda
         </Link>
-        <ThemeToggle className="size-10 rounded-xl bg-card" />
+        <div className="flex items-center gap-2">
+          <LanguageSwitcher activeLocale={activeLocale} />
+          <ThemeToggle className="size-10 rounded-xl bg-card" />
+        </div>
       </header>
 
       <main className="mx-auto flex w-full max-w-md flex-col justify-center px-4 py-8">

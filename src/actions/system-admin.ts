@@ -37,7 +37,6 @@ export type SystemActionResult = {
 export async function setUserLocaleAction(
   locale: string,
 ): Promise<SystemActionResult> {
-  await requireUser();
   if (!isValidLocale(locale)) {
     return { ok: false, message: "Bahasa tidak didukung." };
   }

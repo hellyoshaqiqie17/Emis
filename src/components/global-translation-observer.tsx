@@ -106,7 +106,7 @@ export function GlobalTranslationObserver({
                 prev && currentVal === prev.applied ? prev.orig : currentVal;
               const origTrimmed = origVal.trim();
 
-              if (origTrimmed.length > 0 && origTrimmed.length <= 240) {
+              if (origTrimmed.length > 0 && origTrimmed.length <= 420) {
                 const translated = resolveGlobalLabelTranslation(
                   origTrimmed,
                   activeLocale,

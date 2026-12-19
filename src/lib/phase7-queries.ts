@@ -44,6 +44,28 @@ export async function getLocaleFromCookie(): Promise<LocaleCode> {
   }
 }
 
+export async function getCustomTranslationOverrides(): Promise<TranslationDict> {
+  if (isBuildPhase()) return {};
+  try {
+    const rows = await db
+      .select()
+      .from(schema.customTranslations)
+      .orderBy(asc(schema.customTranslations.groupName), asc(schema.customTranslations.keyCode));
+    const dict: TranslationDict = {};
+    for (const r of rows) {
+      dict[r.keyCode] = {
+        id: r.valueId,
+        en: r.valueEn,
+        pt: r.valuePt,
+        tet: r.valueTet,
+      };
+    }
+    return dict;
+  } catch {
+    return {};
+  }
+}
+
 export async function getTranslationDictionary(): Promise<{
   rows: (typeof schema.customTranslations.$inferSelect)[];
   dict: TranslationDict;

@@ -778,5 +778,23 @@ describe("Student Portal NIS+Wali Auth, CBT Grading & Score Visibility", () => {
     // Custom DB entry overrides built-in default
     const customDb = new Map<string, string>([["rombel / kelas", "Clase Khusus"]]);
     assert.equal(resolveGlobalLabelTranslation("Rombel / Kelas", "pt", customDb), "Clase Khusus");
+
+    // Public Beranda, header/footer & login translations
+    assert.equal(resolveGlobalLabelTranslation("Hubungi Kami", "pt", emptyDb), "Fale Conosco");
+    assert.equal(resolveGlobalLabelTranslation("Program Keunggulan", "en", emptyDb), "Featured Programs");
+    assert.equal(resolveGlobalLabelTranslation("Masuk Portal Sekolah", "tet", emptyDb), "Tama Portál Eskola");
+    assert.equal(resolveGlobalLabelTranslation("Kembali ke Beranda", "pt", emptyDb), "Voltar ao Início");
+    assert.equal(
+      resolveGlobalLabelTranslation("Lembaga Naungan Kami (5 Unit)", "pt", emptyDb),
+      "Nossas Unidades Escolares (5 Unidades)",
+    );
+    assert.equal(
+      resolveGlobalLabelTranslation("Mari Bergabung Bersama SMART EMIS", "en", emptyDb),
+      "Join SMART EMIS",
+    );
+    assert.equal(
+      resolveGlobalLabelTranslation("18 November 2026", "pt", emptyDb),
+      "18 de Novembro de 2026",
+    );
   });
 });

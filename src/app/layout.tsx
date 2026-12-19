@@ -1,7 +1,13 @@
 import type { Metadata } from "next";
 import { Geist_Mono, Inter, Plus_Jakarta_Sans } from "next/font/google";
-import { getAppThemeSetting, getLocaleFromCookie } from "@/lib/phase7-queries";
+import {
+  getAppThemeSetting,
+  getCustomTranslationOverrides,
+  getLocaleFromCookie,
+} from "@/lib/phase7-queries";
+import type { LocaleCode, TranslationDict } from "@/lib/phase7-helpers";
 import { getFoundationInfo } from "@/lib/site-data";
+import { GlobalTranslationObserver } from "@/components/global-translation-observer";
 import { ThemeProvider } from "@/components/theme-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
@@ -43,14 +49,17 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  let activeLocale = "id";
+  let activeLocale: LocaleCode = "id";
   let defaultTheme: "system" | "light" | "dark" = "system";
+  let customTranslations: TranslationDict = {};
   try {
-    const [locale, themeSetting] = await Promise.all([
+    const [locale, themeSetting, overrides] = await Promise.all([
       getLocaleFromCookie(),
       getAppThemeSetting(),
+      getCustomTranslationOverrides(),
     ]);
     activeLocale = locale;
+    customTranslations = overrides;
     const rawMode = (themeSetting.defaultMode ?? "SYSTEM").toLowerCase();
     if (rawMode === "light" || rawMode === "dark" || rawMode === "system") {
       defaultTheme = rawMode;
@@ -71,6 +80,10 @@ export default async function RootLayout({
           disableTransitionOnChange
         >
           <TooltipProvider delayDuration={150}>
+            <GlobalTranslationObserver
+              translations={customTranslations}
+              activeLocale={activeLocale}
+            />
             {children}
             <Toaster richColors position="top-right" />
           </TooltipProvider>

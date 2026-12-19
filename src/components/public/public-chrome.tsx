@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import { getLocaleFromCookie } from "@/lib/phase7-queries";
 import type { FoundationInfo } from "@/lib/site-data";
 import { BrandMark } from "@/components/brand-mark";
+import { LanguageSwitcher } from "@/components/language-switcher";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { PublicMobileMenu } from "@/components/public/public-mobile-menu";
@@ -14,7 +16,7 @@ const PUBLIC_NAV = [
   { label: "Hubungi Kami", href: "/hubungi-kami" },
 ];
 
-export function PublicHeader({
+export async function PublicHeader({
   isLoggedIn = false,
   homeHref = "/dashboard",
   foundation,
@@ -23,6 +25,7 @@ export function PublicHeader({
   homeHref?: string;
   foundation?: Pick<FoundationInfo, "shortName" | "systemName">;
 }) {
+  const activeLocale = await getLocaleFromCookie();
   return (
     <header className="sticky top-0 z-40 border-b border-border/80 bg-card/90 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2.5 px-4 sm:gap-3 sm:px-6">
@@ -50,6 +53,7 @@ export function PublicHeader({
         </nav>
 
         <div className="flex shrink-0 items-center gap-2">
+          <LanguageSwitcher activeLocale={activeLocale} />
           <ThemeToggle className="size-10 shrink-0 rounded-xl bg-card md:size-9" />
           {isLoggedIn ? (
             <Button
